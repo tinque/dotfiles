@@ -35,9 +35,10 @@ Never, even in autonomy:
 
 Before merging, every change must pass:
 
-1. The PR's CI, green on its last commit, with its result read: no success claim
-   without that evidence. It is the full check (tests, typecheck, lint, build), summed
-   up by the `All checks` job where the repo has one. On the Mac, run only what the
+1. The PR's CI, every check green on its last commit, with its result read: no success
+   claim without that evidence. It is the full check (tests, typecheck, lint, build).
+   An `All checks` job sums up its own workflow only: the others that ran, such as
+   Terraform's, must be green too. On the Mac, run only what the
    change touches (the tests that cover it, typecheck and lint of its package), never
    the full suite: several sessions share it. Only when CI does not run the suites, or
    cannot run, run the project's full check command locally instead.
