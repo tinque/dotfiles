@@ -1,0 +1,67 @@
+#!/bin/bash
+# Register the MCP servers listed in ~/.claude-alk/mcp-servers.json in the ALK
+# Claude Code profile. Claude Code keeps them in .claude.json, which also holds
+# runtime state, so that file itself is not managed here.
+#
+# The list only holds addresses. Sign in once per machine with /mcp.
+#
+# Runs again when the list changes, or once claude and jq are installed:
+# {{ include "private_dot_claude-alk/encrypted_private_mcp-servers.json.age" | sha256sum }}
+# claude: {{ lookPath "claude" }}
+# jq: {{ lookPath "jq" }}
+set -euo pipefail
+
+export PATH="$HOME/.local/bin:/opt/homebrew/bin:$PATH"
+export CLAUDE_CONFIG_DIR="$HOME/.claude-alk"
+
+SERVERS="$CLAUDE_CONFIG_DIR/mcp-servers.json"
+STATE="$CLAUDE_CONFIG_DIR/.claude.json"
+# Names registered by this script, so that it never removes a server added by hand.
+REGISTERED="$CLAUDE_CONFIG_DIR/mcp-servers.registered"
+
+for tool in claude jq; do
+    if ! command -v "$tool" &>/dev/null; then
+        echo "$tool is not installed yet: run chezmoi apply again once it is." >&2
+        exit 0
+    fi
+done
+
+current_config() {
+    if [ -f "$STATE" ]; then
+        jq -cS --arg name "$1" '.mcpServers[$name] // empty' "$STATE"
+    fi
+}
+
+touch "$REGISTERED"
+while IFS= read -r name; do
+    if ! jq -e --arg name "$name" 'has($name)' "$SERVERS" >/dev/null \
+        && [ -n "$(current_config "$name")" ]; then
+        claude mcp remove --scope user "$name"
+    fi
+done < "$REGISTERED"
+
+failed=0
+while IFS= read -r name; do
+    wanted="$(jq -cS --arg name "$name" '.[$name]' "$SERVERS")"
+    current="$(current_config "$name")"
+
+    # Leave an up-to-date server alone: removing it would drop its sign-in.
+    if [ "$current" = "$wanted" ]; then
+        echo "MCP server $name already registered, skipping."
+        continue
+    fi
+
+    if [ -n "$current" ]; then
+        claude mcp remove --scope user "$name"
+    fi
+    if ! claude mcp add-json --scope user "$name" "$wanted"; then
+        failed=1
+        if [ -n "$current" ]; then
+            echo "Putting the previous $name back." >&2
+            claude mcp add-json --scope user "$name" "$current"
+        fi
+    fi
+done < <(jq -r 'keys[]' "$SERVERS")
+
+jq -r 'keys[]' "$SERVERS" > "$REGISTERED"
+exit "$failed"

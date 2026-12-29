@@ -46,6 +46,9 @@ or after migrating from the default `~/.claude` directory.
 hold a private address. `chezmoi apply` registers them in the ALK profile. They hold
 no key: run `/mcp` in `claude-alk` once per machine to sign in to each of them.
 
+On a new machine, install Claude Code, then run `chezmoi apply` again: the servers are
+skipped until the `claude` command exists.
+
 To change the list:
 
 ```sh
