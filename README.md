@@ -40,6 +40,19 @@ OAuth credentials are stored in Keychain and namespaced by configuration directo
 so run `claude-alk auth login` and `claude-assilva auth login` once on a new machine
 or after migrating from the default `~/.claude` directory.
 
+### MCP servers of the ALK profile
+
+`~/.claude-alk/mcp-servers.json` (encrypted in this repo) lists the MCP servers that
+hold a private address. `chezmoi apply` registers them in the ALK profile. They hold
+no key: run `/mcp` in `claude-alk` once per machine to sign in to each of them.
+
+To change the list:
+
+```sh
+chezmoi edit ~/.claude-alk/mcp-servers.json
+chezmoi apply
+```
+
 ## New machine setup
 
 ### 1. Install Homebrew
