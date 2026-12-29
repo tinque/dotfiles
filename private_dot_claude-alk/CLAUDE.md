@@ -35,8 +35,12 @@ Never, even in autonomy:
 
 Before merging, every change must pass:
 
-1. The project's full check command (tests, typecheck, lint, build), run fresh, with
-   its output read: no success claim without that evidence.
+1. The PR's CI, green on its last commit, with its result read: no success claim
+   without that evidence. It is the full check (tests, typecheck, lint, build), summed
+   up by the `All checks` job where the repo has one. On the Mac, run only what the
+   change touches (the tests that cover it, typecheck and lint of its package), never
+   the full suite: several sessions share it. Only when CI does not run the suites, or
+   cannot run, run the project's full check command locally instead.
 2. An automated review of the PR diff with the `code-review` skill (level `medium`;
    `high` when the diff touches billing, payments, auth, permissions, database
    migrations, data deletion, infra or deploy config). Fix the real findings, rerun
